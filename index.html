@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Agri Weather Alerts</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #1e3c72, #2a5298);
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 30px;
+            border-radius: 20px;
+            width: 400px;
+            backdrop-filter: blur(15px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        h2 {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            border-radius: 10px;
+            border: none;
+            margin-bottom: 15px;
+            font-size: 16px;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            border-radius: 10px;
+            border: none;
+            background: #00c9a7;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        button:hover {
+            background: #00a087;
+        }
+
+        .weather-info {
+            margin-top: 20px;
+        }
+
+        .alert-card {
+            padding: 12px;
+            border-radius: 12px;
+            margin-top: 10px;
+            font-size: 14px;
+        }
+
+        .high {
+            background: #ff4d4d;
+        }
+
+        .medium {
+            background: #ffb84d;
+        }
+
+        .safe {
+            background: #28a745;
+        }
+
+        .loader {
+            text-align: center;
+            margin-top: 15px;
+        }
+
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>🌦️ Agri Weather Alert</h2>
+
+    <input type="text" id="cityInput" placeholder="Enter City (e.g. Jaipur)">
+    <button onclick="getWeather()">Check Alerts</button>
+
+    <div class="loader" id="loader"></div>
+
+    <div class="weather-info" id="result"></div>
+</div>
+
+<script>
+
+async function getWeather() {
+
+    const city = document.getElementById("cityInput").value;
+    const resultDiv = document.getElementById("result");
+    const loader = document.getElementById("loader");
+
+    if (!city) {
+        alert("Please enter city name");
+        return;
+    }
+
+    loader.innerHTML = "⏳ Loading...";
+    resultDiv.innerHTML = "";
+
+    try {
+        const response = await fetch(`http://127.0.0.1:8000/weather-alert?city=${city}`);
+        const data = await response.json();
+
+        loader.innerHTML = "";
+
+        let html = `
+            <h3>${data.city}</h3>
+            <p>🌡 Temperature: ${data.weather.temperature}°C</p>
+            <p>💧 Humidity: ${data.weather.humidity}%</p>
+            <p>🌬 Wind: ${data.weather.wind_kph} kph</p>
+            <p>🌦 Condition: ${data.weather.condition}</p>
+        `;
+
+        if (data.alerts.length > 0) {
+            data.alerts.forEach(alert => {
+                html += `
+                    <div class="alert-card ${alert.severity.toLowerCase()}">
+                        ⚠ <strong>${alert.type}</strong><br>
+                        ${alert.message}
+                    </div>
+                `;
+            });
+        } else {
+            html += `
+                <div class="alert-card safe">
+                    ✅ No active alerts. Crops are safe!
+                </div>
+            `;
+        }
+
+        resultDiv.innerHTML = html;
+
+    } catch (error) {
+        loader.innerHTML = "";
+        resultDiv.innerHTML = "<p style='color:red;'>Error fetching data</p>";
+    }
+}
+
+</script>
+
+</body>
+</html>
